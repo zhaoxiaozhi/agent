@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: chat-agent
+
+server:
+  port: ${SERVER_PORT:8080}
+
+logging:
+  level:
+    com.example.chatagent.listener: INFO
+
+mcp:
+  weather:
+    base-url: ${MCP_WEATHER_BASE_URL:http://localhost:8081}
+    endpoint: ${MCP_WEATHER_ENDPOINT:/mcp}
+    connect-timeout: ${MCP_CONNECT_TIMEOUT:10s}
+    request-timeout: ${MCP_REQUEST_TIMEOUT:30s}
+
+agent:
+  base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+  model-name: ${OLLAMA_CHAT_MODEL:qwen3:8b}
+  embedding-model-name: ${OLLAMA_EMBEDDING_MODEL:qwen3-embedding:0.6b}
+  temperature: ${MODEL_TEMPERATURE:0.7}
+  timeout: ${MODEL_TIMEOUT:60s}
+  memory-max-messages: ${MEMORY_MAX_MESSAGES:20}
+  rag-enabled: ${RAG_ENABLED:true}
+  documents-location: ${RAG_DOCUMENTS_LOCATION:classpath*:docs/**/*.*}
+  max-segment-size: 200
+  max-overlap-size: 100
+  embedding-batch-size: ${RAG_EMBEDDING_BATCH_SIZE:8}
+  retrieval-max-results: ${RAG_MAX_RESULTS:3}
+  retrieval-min-score: ${RAG_MIN_SCORE:0.3}

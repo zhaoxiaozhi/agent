@@ -1,42 +1,57 @@
 package com.example.chatagent.config;
 
+import dev.langchain4j.skills.FileSystemSkillLoader;
 import dev.langchain4j.skills.Skill;
 import dev.langchain4j.skills.Skills;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 @Configuration
 public class OrderSkillConfiguration {
 
     public static final String SKILL_NAME = "order-processing";
+    private static final String SKILL_RESOURCE = "skills/order-processing/SKILL.md";
 
     @Bean
     Skill orderProcessingSkill() {
-        return Skill.builder()
-                .name(SKILL_NAME)
-                .description("按固定事务流程校验订单、预留库存、扣款并发送确认邮件，失败时回滚")
-                .content("""
-                        你是订单处理专家。你只能调用一次 processOrder(orderId, amount, email) 完成订单处理，
-                        不得绕过 processOrder 自行调用或模拟任何底层步骤。
-
-                        processOrder 会在 Java 代码内部严格串行执行以下流程：
-                        1. 调用 validateOrder(orderId) 检查订单状态。
-                           - 只允许继续处理状态为 "NEW" 的订单。
-                        2. 调用 reserveInventory(orderId) 预留库存。
-                           - 必须明确返回成功才能继续。
-                        3. 确认 amount > 0，然后调用 chargePayment(orderId, amount) 扣款。
-                        4. 调用 sendConfirmationEmail(orderId, email) 发送确认邮件。
-                        5. 任意步骤失败时，立即调用 rollbackOrder(orderId) 并终止，不执行任何后续步骤。
-
-                        强制规则：
-                        - 收到 processOrder 的返回结果后，必须原样依据结果报告成功或失败，不得改写执行状态。
-                        - 金额必须大于 0，只允许处理状态为 "NEW" 的订单。
-                        """)
-                .build();
+        Resource resource = new ClassPathResource(SKILL_RESOURCE);
+        return FileSystemSkillLoader.loadSkill(resolveSkillDirectory(resource));
     }
 
     @Bean
     Skills orderProcessingSkills(Skill orderProcessingSkill) {
         return Skills.from(orderProcessingSkill);
+    }
+
+    private Path resolveSkillDirectory(Resource resource) {
+        try {
+            if (resource.isFile()) {
+                return resource.getFile().toPath().getParent();
+            }
+            return extractSkillFromJar(resource);
+        } catch (IOException exception) {
+            throw new IllegalStateException("无法加载订单 Skill：classpath:" + SKILL_RESOURCE, exception);
+        }
+    }
+
+    private Path extractSkillFromJar(Resource resource) throws IOException {
+        Path temporaryRoot = Files.createTempDirectory("ai-agent-skills-");
+        Path skillDirectory = Files.createDirectories(temporaryRoot.resolve(SKILL_NAME));
+        Path skillFile = skillDirectory.resolve("SKILL.md");
+        try (InputStream inputStream = resource.getInputStream()) {
+            Files.copy(inputStream, skillFile, StandardCopyOption.REPLACE_EXISTING);
+        }
+        temporaryRoot.toFile().deleteOnExit();
+        skillDirectory.toFile().deleteOnExit();
+        skillFile.toFile().deleteOnExit();
+        return skillDirectory;
     }
 }

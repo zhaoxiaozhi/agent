@@ -18,6 +18,7 @@
 - 聊天智能体通过 MCP 客户端调用 `query_weather` 工具
 - LangChain4j `calculate` 工具精确执行加法和减法（使用 `BigDecimal`）
 - LangChain4j 原生 `order-processing` Skill 严格编排订单校验、库存、扣款、邮件和失败回滚
+- 订单 Skill 指令存放于 `src/main/resources/skills/order-processing/SKILL.md`，无需写死在 Java 配置中
 
 ## 项目结构
 
@@ -136,6 +137,7 @@ curl -X POST http://localhost:8080/api/chat \
 5. 任意步骤失败立即调用 `rollbackOrder(orderId)`，并停止后续操作
 
 控制台中的 `[订单技能]` 日志可用于核对每一步以及失败后的回滚结果。
+订单 Skill 的名称、描述和提示词可以直接在 `ai-agent-app/src/main/resources/skills/order-processing/SKILL.md` 中维护，修改后需要重启应用。
 
 ## 配置项
 
